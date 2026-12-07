@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-PROJECTS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/ccs/projects"
+PROJECTS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/cc/projects"
 
 usage() {
   cat <<EOF
@@ -83,10 +83,10 @@ create() {
   [ -d "$2" ] || die "no such directory: $2"
   dir=$(cd "$2" && pwd)
   # state is set from inside the pane so it tracks claude exiting to the shell
-  cmd="tmux set-option @ccs_state claude; claude --remote-control '$1' $3; tmux set-option @ccs_state shell; exec \"\${SHELL:-/bin/sh}\""
+  cmd="tmux set-option @cc_state claude; claude --remote-control '$1' $3; tmux set-option @cc_state shell; exec \"\${SHELL:-/bin/sh}\""
   tmux new-session -d -s "$1" -c "$dir" "$cmd"
-  tmux set-option -t "=$1:" @ccs_dir "$dir"
-  tmux set-option -t "=$1:" @ccs_flags "$3"
+  tmux set-option -t "=$1:" @cc_dir "$dir"
+  tmux set-option -t "=$1:" @cc_flags "$3"
 }
 
 # open STRICT ARGS...   STRICT=1 fails when the session already exists
@@ -138,7 +138,7 @@ open() {
 }
 
 cmd_ls() {
-  sessions=$(tmux list-sessions -F '#{session_name}|#{@ccs_state}|#{session_attached}|#{session_created}|#{?@ccs_dir,#{@ccs_dir},#{session_path}}' 2>/dev/null || true)
+  sessions=$(tmux list-sessions -F '#{session_name}|#{@cc_state}|#{session_attached}|#{session_created}|#{?@cc_dir,#{@cc_dir},#{session_path}}' 2>/dev/null || true)
   if [ -z "$sessions" ]; then
     echo "no sessions"
     return
@@ -188,11 +188,11 @@ cmd_restart() {
     exec tmux run-shell -b "CCS_HANDOFF=1 $(quote "$self") restart -d $name"
   fi
 
-  dir=$(option "$name" @ccs_dir)
+  dir=$(option "$name" @cc_dir)
   if [ -z "$dir" ]; then
     dir=$(tmux display-message -p -t "=$name:" '#{session_path}')
   fi
-  flags=$(option "$name" @ccs_flags)
+  flags=$(option "$name" @cc_flags)
 
   tmux kill-session -t "=$name"
   create "$name" "$dir" "$flags"

@@ -8,7 +8,7 @@ mkdir -p "$bin"
 ln -sf "$repo/cc" "$bin/cc"
 echo "linked $bin/cc -> $repo/cc"
 
-config="${XDG_CONFIG_HOME:-$HOME/.config}/ccs"
+config="${XDG_CONFIG_HOME:-$HOME/.config}/cc"
 if [ ! -f "$config/projects" ]; then
   mkdir -p "$config"
   cp "$repo/projects.example" "$config/projects"

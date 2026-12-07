@@ -1,4 +1,4 @@
-# ccs
+# cc
 
 Manage Claude Code sessions in tmux. Each session is a tmux session running
 `claude --remote-control NAME`, dropping to a shell when claude exits.
@@ -37,7 +37,7 @@ cc restart spike                # same dir, same flags
 
 ## Projects
 
-`~/.config/ccs/projects`, one per line:
+`~/.config/cc/projects`, one per line:
 
 ```
 NAME DIR [CLAUDE FLAGS...]
