@@ -1,6 +1,20 @@
 #!/bin/sh
 set -eu
 
+# cc is also the C compiler's name; hand anything that looks like a compile to the real one
+if [ "$(basename "$0")" = cc ] && [ -x /usr/bin/cc ]; then
+  case "${1:-}" in
+    '' | -d | -p | -h | --help) ;;
+    -*) exec /usr/bin/cc "$@" ;;
+  esac
+  for arg in "$@"; do
+    case "$arg" in
+      --) break ;;
+      *.c | *.o | *.s | *.S | *.a | *.m | *.cc | *.cpp) exec /usr/bin/cc "$@" ;;
+    esac
+  done
+fi
+
 PROJECTS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/cc/projects"
 
 usage() {
@@ -9,16 +23,17 @@ cc - manage Claude Code sessions in tmux
 
   cc                              list sessions
   cc NAME [DIR] [-- FLAGS]        attach to NAME, or create it and start claude
-  cc -d NAME [DIR] [-- FLAGS]     same, without attaching
-  cc new [-d] NAME [DIR] [-- FLAGS]   create; fail if NAME exists
+  cc -p PROJECT NAME [-- FLAGS]   same, using PROJECT's dir and flags
+  cc -d ...                       same, without attaching
+  cc new [-d] [-p PROJECT] NAME [DIR] [-- FLAGS]   create; fail if NAME exists
   cc attach NAME                  attach; fail if NAME is missing
   cc restart [-d] NAME            kill and recreate with the same dir and flags
   cc kill NAME...                 kill sessions
   cc kill --all [-y]              kill every session
   cc projects                     show configured projects
 
-DIR defaults to the project dir for NAME, else the current directory.
-FLAGS are passed to claude, after any flags configured for the project.
+DIR defaults to the dir of PROJECT, or of a project called NAME, else the
+current directory. FLAGS are passed to claude, after the project's own flags.
 
 Projects: $PROJECTS_FILE
   NAME DIR [CLAUDE FLAGS...]
@@ -56,7 +71,7 @@ quote() {
 
 project_line() {
   [ -f "$PROJECTS_FILE" ] || return 0
-  awk -v n="$1" '$1 == n { print; exit }' "$PROJECTS_FILE"
+  awk -v n="$1" '$1 == n && $1 !~ /^#/ { print; exit }' "$PROJECTS_FILE"
 }
 
 project_dir() {
@@ -94,14 +109,27 @@ open() {
   strict=$1
   shift
   detach=0
-  if [ "${1:-}" = "-d" ]; then
-    detach=1
-    shift
-  fi
+  project=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -d)
+        detach=1
+        shift
+        ;;
+      -p)
+        [ $# -ge 2 ] || die "-p needs a project name"
+        project=$2
+        shift 2
+        [ -n "$(project_line "$project")" ] || die "unknown project '$project' (see: cc projects)"
+        ;;
+      *) break ;;
+    esac
+  done
   [ $# -ge 1 ] || die "missing session name"
   name=$1
   shift
   valid_name "$name"
+  project=${project:-$name}
 
   dir=""
   if [ $# -gt 0 ] && [ "$1" != "--" ]; then
@@ -127,9 +155,9 @@ open() {
   fi
 
   if [ -z "$dir" ]; then
-    dir=$(project_dir "$name")
+    dir=$(project_dir "$project")
   fi
-  create "$name" "${dir:-$PWD}" "$(project_flags "$name")$extra"
+  create "$name" "${dir:-$PWD}" "$(project_flags "$project")$extra"
   if [ "$detach" = 1 ]; then
     echo "started $name"
     return

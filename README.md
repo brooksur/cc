@@ -10,15 +10,20 @@ Manage Claude Code sessions in tmux. Each session is a tmux session running
 ./install /some/bin  # or elsewhere
 ```
 
-Requires `tmux` and `claude` on PATH.
+Requires `tmux` and `claude` on PATH. Also adds zsh completion to `~/.zshrc`.
+
+`cc` is the C compiler's name too. Calls that look like a compile (a leading
+flag other than `-d`/`-p`/`-h`, or a source/object file argument) are passed
+to `/usr/bin/cc`, so builds keep working.
 
 ## Usage
 
 ```
 cc                              list sessions
 cc NAME [DIR] [-- FLAGS]        attach to NAME, or create it and start claude
-cc -d NAME [DIR] [-- FLAGS]     same, without attaching
-cc new [-d] NAME [DIR] [-- FLAGS]   create; fail if NAME exists
+cc -p PROJECT NAME [-- FLAGS]   same, using PROJECT's dir and flags
+cc -d ...                       same, without attaching
+cc new [-d] [-p PROJECT] NAME [DIR] [-- FLAGS]   create; fail if NAME exists
 cc attach NAME                  attach; fail if NAME is missing
 cc restart [-d] NAME            kill and recreate with the same dir and flags
 cc kill NAME...                 kill sessions
@@ -26,11 +31,12 @@ cc kill --all [-y]              kill every session
 cc projects                     show configured projects
 ```
 
-`DIR` defaults to the project dir for `NAME`, else the current directory.
-`FLAGS` go to claude, after any flags configured for the project.
+`DIR` defaults to the dir of `PROJECT`, or of a project called `NAME`, else the
+current directory. `FLAGS` go to claude, after the project's own flags.
 
 ```sh
 cc myapp                        # project dir from config
+cc -p myapp 042-fix-login       # task session in the myapp dir
 cc spike ~/Projects/foo -- --model opus
 cc restart spike                # same dir, same flags
 ```

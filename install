@@ -14,3 +14,9 @@ if [ ! -f "$config/projects" ]; then
   cp "$repo/projects.example" "$config/projects"
   echo "created $config/projects"
 fi
+
+zshrc="$HOME/.zshrc"
+if [ -f "$zshrc" ] && ! grep -q "completion.zsh" "$zshrc"; then
+  printf '\n# cc session completion\nsource "%s/completion.zsh"\n' "$repo" >>"$zshrc"
+  echo "added completion to $zshrc"
+fi
