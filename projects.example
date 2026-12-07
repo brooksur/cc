@@ -1,0 +1,7 @@
+# NAME DIR [CLAUDE FLAGS...]
+#
+# `cc NAME` from anywhere starts the session in DIR with these flags.
+# Dirs with spaces are not supported.
+#
+# myapp ~/Projects/myapp
+# scratch ~/Projects/scratch --model opus

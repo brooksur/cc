@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+repo=$(cd "$(dirname "$0")" && pwd)
+bin="${1:-$HOME/.local/bin}"
+
+mkdir -p "$bin"
+ln -sf "$repo/cc" "$bin/cc"
+echo "linked $bin/cc -> $repo/cc"
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/ccs"
+if [ ! -f "$config/projects" ]; then
+  mkdir -p "$config"
+  cp "$repo/projects.example" "$config/projects"
+  echo "created $config/projects"
+fi
